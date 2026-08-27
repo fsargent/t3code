@@ -95,6 +95,12 @@ describe("shouldOpenPullRequestExternally", () => {
   it("keeps an unmodified click in the pull request view", () => {
     expect(shouldOpenPullRequestExternally({ metaKey: false, ctrlKey: false })).toBe(false);
   });
+
+  it("uses the browser for unmodified clicks when configured", () => {
+    expect(shouldOpenPullRequestExternally({ metaKey: false, ctrlKey: false }, "external")).toBe(
+      true,
+    );
+  });
 });
 
 describe("parseChangeRequestUrl", () => {

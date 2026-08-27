@@ -66,6 +66,19 @@ describe("ClientSettings word wrap", () => {
   });
 });
 
+describe("ClientSettings pull request link target", () => {
+  it("defaults to T3 Code and accepts either target", () => {
+    expect(decodeClientSettings({}).pullRequestLinkTarget).toBe("internal");
+    expect(decodeClientSettingsPatch({ pullRequestLinkTarget: "internal" })).toBeDefined();
+    expect(decodeClientSettingsPatch({ pullRequestLinkTarget: "external" })).toBeDefined();
+  });
+
+  it("rejects unsupported targets", () => {
+    expect(() => decodeClientSettings({ pullRequestLinkTarget: "preview" })).toThrow();
+    expect(() => decodeClientSettingsPatch({ pullRequestLinkTarget: "preview" })).toThrow();
+  });
+});
+
 describe("ClientSettings glass opacity", () => {
   it("defaults to a readable translucent surface", () => {
     expect(decodeClientSettings({}).glassOpacity).toBe(80);

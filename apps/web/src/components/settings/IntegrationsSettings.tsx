@@ -9,6 +9,7 @@
 import {
   DEFAULT_BROWSER_AUTO_SHOW_FLOATING_PREVIEW,
   DEFAULT_BROWSER_VIEWPORT,
+  DEFAULT_PULL_REQUEST_LINK_TARGET,
   DEFAULT_PREVIEW_APPEARANCE,
   DEFAULT_UNIFIED_SETTINGS,
   DEFAULT_PREVIEW_ZOOM_FACTOR,
@@ -19,6 +20,7 @@ import {
   PREVIEW_ZOOM_LEVELS,
   type PreviewAppearancePreference,
   type PreviewViewportSetting,
+  type PullRequestLinkTarget,
 } from "@t3tools/contracts";
 import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
 import { InfoIcon } from "lucide-react";
@@ -70,6 +72,11 @@ const APPEARANCE_LABELS: Readonly<Record<PreviewAppearancePreference, string>> =
   system: "System",
   light: "Light",
   dark: "Dark",
+};
+
+const PULL_REQUEST_LINK_TARGET_LABELS: Readonly<Record<PullRequestLinkTarget, string>> = {
+  internal: "T3 Code",
+  external: "System browser",
 };
 
 const zoomLabel = (zoomFactor: number) => `${Math.round(zoomFactor * 100)}%`;
@@ -355,6 +362,51 @@ function BrowserAppearanceSetting({ disabled }: { readonly disabled: boolean }) 
   );
 }
 
+function PullRequestLinkTargetSetting() {
+  const target = useClientSettings((settings) => settings.pullRequestLinkTarget);
+  const updateSettings = useUpdatePrimarySettings();
+
+  return (
+    <SettingsRow
+      {...searchableSetting("pull-request-link-target")}
+      description="Choose whether pull request links open in T3 Code's review panel or on their host in your system browser. Command-click or Control-click always uses the system browser."
+      resetAction={
+        target !== DEFAULT_PULL_REQUEST_LINK_TARGET ? (
+          <SettingResetButton
+            label="pull request link target"
+            onClick={() =>
+              updateSettings({
+                pullRequestLinkTarget: DEFAULT_PULL_REQUEST_LINK_TARGET,
+              })
+            }
+          />
+        ) : null
+      }
+      control={
+        <Select
+          value={target}
+          onValueChange={(value) => {
+            if (value === "internal" || value === "external") {
+              updateSettings({ pullRequestLinkTarget: value });
+            }
+          }}
+        >
+          <SelectTrigger className="w-full sm:w-40" aria-label="Open pull request links in">
+            <SelectValue>{PULL_REQUEST_LINK_TARGET_LABELS[target]}</SelectValue>
+          </SelectTrigger>
+          <SelectPopup align="end" alignItemWithTrigger={false}>
+            {Object.entries(PULL_REQUEST_LINK_TARGET_LABELS).map(([value, label]) => (
+              <SelectItem hideIndicator key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      }
+    />
+  );
+}
+
 function AgentBrowserAccessSetting() {
   const settings = usePrimarySettings();
   const updateSettings = useUpdatePrimarySettings();
@@ -471,6 +523,7 @@ export function IntegrationsSettingsPanel() {
         {/* Server-authoritative, so it stays editable on every client and sits
             outside the block covering the desktop-only defaults. */}
         <AgentBrowserAccessSetting />
+        <PullRequestLinkTargetSetting />
         {previewDefaultsDisabled ? (
           <DesktopOnlyBrowserDefaults>{previewDefaults}</DesktopOnlyBrowserDefaults>
         ) : (

@@ -1,6 +1,7 @@
 import type {
   EnvironmentId,
   LocalApi,
+  PullRequestLinkTarget,
   ScopedThreadRef,
   ThreadLinkedPullRequest,
 } from "@t3tools/contracts";
@@ -17,6 +18,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 
 import { useProjects, useServerConfigs } from "../state/entities";
 import { usePrimaryEnvironmentId } from "../state/environments";
+import { useClientSettings } from "../hooks/useSettings";
 
 export class PullRequestLinkOpenError extends Schema.TaggedErrorClass<PullRequestLinkOpenError>()(
   "PullRequestLinkOpenError",
@@ -213,8 +215,9 @@ export function findProjectForChangeRequest(
  */
 export function shouldOpenPullRequestExternally(
   event: Pick<MouseEvent<HTMLElement>, "metaKey" | "ctrlKey">,
+  target: PullRequestLinkTarget = "internal",
 ): boolean {
-  return event.metaKey || event.ctrlKey;
+  return target === "external" || event.metaKey || event.ctrlKey;
 }
 
 export function useOpenChangeRequestLink(
@@ -231,9 +234,12 @@ export function useOpenChangeRequestLink(
   const allProjects = useProjects();
   const serverConfigs = useServerConfigs();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const pullRequestLinkTarget = useClientSettings((settings) => settings.pullRequestLinkTarget);
   return useCallback(
     (event, targetUrl, targetThreadRef) => {
-      if (shouldOpenPullRequestExternally(event)) return false;
+      if (shouldOpenPullRequestExternally(event, pullRequestLinkTarget)) {
+        return false;
+      }
       const resolvedThreadRef = targetThreadRef ?? threadRef;
       const parsed = parseChangeRequestUrl(targetUrl);
       if (parsed === null) return false;
@@ -285,7 +291,7 @@ export function useOpenChangeRequestLink(
       });
       return true;
     },
-    [allProjects, navigate, primaryEnvironmentId, serverConfigs, threadRef],
+    [allProjects, navigate, primaryEnvironmentId, pullRequestLinkTarget, serverConfigs, threadRef],
   );
 }
 
